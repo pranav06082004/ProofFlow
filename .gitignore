@@ -1,28 +1,23 @@
 # Dependencies
 node_modules/
 
-# Environment variables
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
 
-# Build outputs
-dist/
-build/
-
-# Terraform
-.terraform/
-*.tfstate
-*.tfstate.*
-*.tfplan
-*.tfvars
-
 # Logs
 *.log
 
-# Operating system
+# Build output
+dist/
+
+# Terraform
+*.tfstate
+*.tfstate.*
+.terraform/
+
+# OS and editor files
 .DS_Store
 Thumbs.db
-
-# Editor
 .vscode/
