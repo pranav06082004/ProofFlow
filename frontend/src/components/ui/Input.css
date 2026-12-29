@@ -1,0 +1,102 @@
+
+.pf-input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+}
+
+.pf-input-label {
+  color: var(--color-ink);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.pf-input-required {
+  color: var(--color-coral);
+}
+
+.pf-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.pf-input-wrapper:focus-within {
+  border-color: var(--color-sage);
+  box-shadow: 0 0 0 3px rgba(102, 132, 119, 0.12);
+}
+
+.pf-input-wrapper.has-error {
+  border-color: var(--color-danger);
+}
+
+.pf-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 13px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 13px;
+}
+
+.pf-input.has-icon {
+  padding-left: 39px;
+}
+
+.pf-input::placeholder {
+  color: #a5a39e;
+}
+
+.pf-input:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.pf-input-icon {
+  position: absolute;
+  left: 13px;
+  color: var(--color-muted);
+  pointer-events: none;
+}
+
+.pf-input-password-toggle {
+  display: grid;
+  place-items: center;
+  margin-right: 10px;
+  padding: 5px;
+  border: none;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.pf-input-password-toggle:hover {
+  color: var(--color-ink);
+}
+
+.pf-input-error,
+.pf-input-hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.pf-input-error {
+  color: var(--color-danger);
+}
+
+.pf-input-hint {
+  color: var(--color-muted);
+}

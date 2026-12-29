@@ -1,7 +1,14 @@
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { User, Mail, Lock, ArrowRight } from "lucide-react";
+
 import { useAuth } from "../context/AuthContext";
+import AuthLayout from "./AuthLayout";
+import Input from "../components/ui/Input";
+import Button from "../components/ui/Button";
+
+import "./Register.css";
 
 const Register = () => {
   const navigate = useNavigate();
@@ -35,15 +42,14 @@ const Register = () => {
 
       await register(formData);
 
-      setSuccess("Registration successful! Redirecting to login...");
+      setSuccess("Account created successfully! Redirecting to login...");
 
       setTimeout(() => {
-        navigate("/login");
+        navigate("/login", { replace: true });
       }, 1500);
-
     } catch (err) {
       setError(
-        err.response?.data?.message || "Registration failed"
+        err.response?.data?.message || "Registration failed. Please try again."
       );
     } finally {
       setLoading(false);
@@ -51,57 +57,72 @@ const Register = () => {
   };
 
   return (
-    <div>
-      <h2>Create ProofFlow Account</h2>
+    <AuthLayout mode="register">
+      <form className="pf-register-form" onSubmit={handleSubmit}>
+        <Input
+          label="Full name"
+          name="name"
+          type="text"
+          placeholder="Enter your full name"
+          value={formData.name}
+          onChange={handleChange}
+          icon={User}
+          required
+        />
 
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label>Name</label>
-          <input
-            type="text"
-            name="name"
-            value={formData.name}
-            onChange={handleChange}
-            required
-          />
-        </div>
+        <Input
+          label="Email address"
+          name="email"
+          type="email"
+          placeholder="you@company.com"
+          value={formData.email}
+          onChange={handleChange}
+          icon={Mail}
+          required
+        />
 
-        <div>
-          <label>Email</label>
-          <input
-            type="email"
-            name="email"
-            value={formData.email}
-            onChange={handleChange}
-            required
-          />
-        </div>
+        <Input
+          label="Password"
+          name="password"
+          type="password"
+          placeholder="Create a password"
+          value={formData.password}
+          onChange={handleChange}
+          icon={Lock}
+          hint="Use at least 8 characters."
+          required
+          minLength={8}
+        />
 
-        <div>
-          <label>Password</label>
-          <input
-            type="password"
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            minLength={8}
-            required
-          />
-        </div>
+        {error && (
+          <div className="pf-register-message pf-register-message--error" role="alert">
+            {error}
+          </div>
+        )}
 
-        {error && <p style={{ color: "red" }}>{error}</p>}
+        {success && (
+          <div className="pf-register-message pf-register-message--success" role="status">
+            {success}
+          </div>
+        )}
 
-        {success && <p style={{ color: "green" }}>{success}</p>}
-
-        <button type="submit" disabled={loading}>
-          {loading ? "Registering..." : "Register"}
-        </button>
+        <Button
+          type="submit"
+          variant="primary"
+          size="large"
+          loading={loading}
+          className="pf-register-submit"
+        >
+          <span>{loading ? "Creating account..." : "Create account"}</span>
+          {!loading && <ArrowRight size={17} />}
+        </Button>
       </form>
 
-      <p>
-        Already have an account? <Link to="/login">Login</Link>
-      </p>
-    </div>
+      <div className="pf-register-login">
+        <span>Already have an account?</span>
+        <Link to="/login">Sign in</Link>
+      </div>
+    </AuthLayout>
   );
 };
 

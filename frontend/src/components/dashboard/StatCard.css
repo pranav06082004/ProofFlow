@@ -1,0 +1,134 @@
+
+.pf-stat-card {
+  position: relative;
+  min-width: 0;
+  min-height: 158px;
+  overflow: hidden;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.pf-stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-medium);
+}
+
+.pf-stat-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pf-stat-card__label {
+  min-width: 0;
+  color: var(--color-muted);
+  font-size: 11px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pf-stat-card__icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 9px;
+}
+
+.pf-stat-card--coral .pf-stat-card__icon {
+  color: var(--color-coral);
+  background: rgba(230, 107, 69, 0.11);
+}
+
+.pf-stat-card--sage .pf-stat-card__icon {
+  color: var(--color-sage);
+  background: rgba(102, 132, 119, 0.12);
+}
+
+.pf-stat-card--amber .pf-stat-card__icon {
+  color: #a27a2c;
+  background: rgba(216, 185, 106, 0.18);
+}
+
+.pf-stat-card--danger .pf-stat-card__icon {
+  color: var(--color-danger);
+  background: rgba(198, 91, 82, 0.1);
+}
+
+.pf-stat-card__value {
+  margin-top: 17px;
+  color: var(--color-ink);
+  font-family: var(--font-heading);
+  font-size: clamp(27px, 3vw, 34px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -1.5px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.pf-stat-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 13px;
+  color: var(--color-muted);
+  font-size: 10px;
+  flex-wrap: wrap;
+}
+
+.pf-stat-card__trend {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--color-sage);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@media (max-width: 650px) {
+  .pf-stat-card {
+    min-height: 145px;
+  }
+
+  .pf-stat-card__value {
+    margin-top: 14px;
+    font-size: 29px;
+  }
+
+  .pf-stat-card__footer {
+    font-size: 9px;
+  }
+}
+
+@media (max-width: 400px) {
+  .pf-stat-card {
+    min-height: 125px;
+  }
+
+  .pf-stat-card__top {
+    gap: 8px;
+  }
+
+  .pf-stat-card__icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .pf-stat-card__value {
+    font-size: 27px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-stat-card {
+    transition: none;
+  }
+
+  .pf-stat-card:hover {
+    transform: none;
+  }
+}

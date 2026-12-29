@@ -1,0 +1,122 @@
+
+.pf-page-header {
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 28px;
+}
+
+.pf-page-header__breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-bottom: 16px;
+  color: var(--color-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.pf-page-header__separator {
+  margin-right: 9px;
+  color: #aaa69e;
+}
+
+.pf-page-header__current {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.pf-page-header__content {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  min-width: 0;
+}
+
+.pf-page-header__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.pf-page-header__eyebrow {
+  margin: 0 0 7px;
+  color: var(--color-coral);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.pf-page-header__title {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: clamp(25px, 3vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  overflow-wrap: anywhere;
+}
+
+.pf-page-header__description {
+  max-width: 650px;
+  margin: 9px 0 0;
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.pf-page-header__actions {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@media (max-width: 900px) {
+  .pf-page-header {
+    margin-bottom: 24px;
+  }
+
+  .pf-page-header__content {
+    align-items: flex-start;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .pf-page-header__breadcrumbs {
+    margin-bottom: 12px;
+    font-size: 10px;
+  }
+
+  .pf-page-header__content {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .pf-page-header__title {
+    font-size: clamp(25px, 7vw, 30px);
+  }
+
+  .pf-page-header__description {
+    margin-top: 7px;
+    font-size: 12px;
+  }
+
+  .pf-page-header__actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 380px) {
+  .pf-page-header__actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .pf-page-header__actions > * {
+    max-width: 100%;
+  }
+}

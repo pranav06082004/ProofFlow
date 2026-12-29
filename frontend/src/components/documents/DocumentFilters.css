@@ -1,0 +1,175 @@
+
+.pf-document-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  width: 100%;
+  min-width: 0;
+}
+
+.pf-document-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 360px);
+  min-height: 42px;
+  padding: 0 12px;
+  color: var(--color-muted);
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.pf-document-search:focus-within {
+  border-color: var(--color-coral);
+  box-shadow: 0 0 0 3px rgba(230, 107, 69, 0.09);
+}
+
+.pf-document-search input {
+  width: 100%;
+  min-width: 0;
+  color: var(--color-ink);
+  background: transparent;
+  border: 0;
+  outline: none;
+  font-size: 12px;
+}
+
+.pf-document-search input::placeholder {
+  color: #a0a09b;
+}
+
+.pf-document-search button {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 4px;
+  color: var(--color-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.pf-document-search button:hover {
+  color: var(--color-coral);
+  background: rgba(230, 107, 69, 0.08);
+}
+
+.pf-document-search button:focus-visible,
+.pf-document-filter-tabs button:focus-visible {
+  outline: 2px solid var(--color-coral);
+  outline-offset: 2px;
+}
+
+.pf-document-filter-options {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pf-document-filter-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-muted);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  white-space: nowrap;
+}
+
+.pf-document-filter-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: #ebe8e0;
+  border-radius: 6px;
+}
+
+.pf-document-filter-tabs button {
+  min-height: 32px;
+  padding: 7px 10px;
+  color: var(--color-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+
+.pf-document-filter-tabs button:hover {
+  color: var(--color-ink);
+}
+
+.pf-document-filter-tabs button.is-active {
+  color: var(--color-ink);
+  background: var(--color-white);
+  box-shadow: 0 1px 4px rgba(23, 27, 32, 0.08);
+}
+
+@media (max-width: 900px) {
+  .pf-document-filters {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .pf-document-filter-options {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 600px) {
+  .pf-document-filters {
+    gap: 14px;
+  }
+
+  .pf-document-search {
+    width: 100%;
+  }
+
+  .pf-document-filter-options {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .pf-document-filter-tabs {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .pf-document-filter-tabs button {
+    padding: 7px 9px;
+  }
+}
+
+@media (max-width: 380px) {
+  .pf-document-filter-tabs {
+    gap: 3px;
+    padding: 3px;
+  }
+
+  .pf-document-filter-tabs button {
+    padding: 7px 8px;
+    font-size: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-document-search,
+  .pf-document-filter-tabs button {
+    transition: none;
+  }
+}

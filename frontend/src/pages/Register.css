@@ -1,0 +1,79 @@
+
+.pf-register-form {
+  display: flex;
+  flex-direction: column;
+  gap: 19px;
+  width: 100%;
+  min-width: 0;
+}
+
+.pf-register-submit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-width: 0;
+  margin-top: 5px;
+}
+
+.pf-register-message {
+  padding: 11px 13px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.pf-register-message--error {
+  color: var(--color-danger);
+  background: rgba(198, 91, 82, 0.08);
+  border: 1px solid rgba(198, 91, 82, 0.2);
+}
+
+.pf-register-message--success {
+  color: var(--color-success);
+  background: rgba(102, 132, 119, 0.1);
+  border: 1px solid rgba(102, 132, 119, 0.25);
+}
+
+.pf-register-login {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 24px;
+  color: var(--color-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.pf-register-login a {
+  color: var(--color-coral);
+  font-weight: 700;
+  transition: color 180ms ease;
+}
+
+.pf-register-login a:hover {
+  color: var(--color-ink);
+}
+
+.pf-register-login a:focus-visible {
+  outline: 2px solid var(--color-coral);
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .pf-register-form {
+    gap: 17px;
+  }
+
+  .pf-register-login {
+    margin-top: 21px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-register-login a {
+    transition: none;
+  }
+}

@@ -1,0 +1,102 @@
+
+.pf-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease,
+    transform 180ms ease;
+}
+
+.pf-button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.pf-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pf-button--medium {
+  min-height: 42px;
+  padding: 0 18px;
+  font-size: 13px;
+}
+
+.pf-button--small {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+.pf-button--large {
+  min-height: 48px;
+  padding: 0 22px;
+  font-size: 14px;
+}
+
+/* Primary */
+.pf-button--primary {
+  color: white;
+  background: var(--color-ink);
+}
+
+.pf-button--primary:hover:not(:disabled) {
+  background: var(--color-coral);
+}
+
+/* Secondary */
+.pf-button--secondary {
+  color: var(--color-ink);
+  background: transparent;
+  border-color: var(--color-border);
+}
+
+.pf-button--secondary:hover:not(:disabled) {
+  background: var(--color-paper);
+  border-color: var(--color-ink);
+}
+
+/* Accent */
+.pf-button--accent {
+  color: white;
+  background: var(--color-coral);
+}
+
+.pf-button--accent:hover:not(:disabled) {
+  background: #ce5937;
+}
+
+/* Danger */
+.pf-button--danger {
+  color: white;
+  background: var(--color-danger);
+}
+
+.pf-button--danger:hover:not(:disabled) {
+  background: #a94841;
+}
+
+/* Loading indicator */
+.pf-button__loader {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: pf-spin 700ms linear infinite;
+}
+
+@keyframes pf-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

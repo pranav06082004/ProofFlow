@@ -1,0 +1,97 @@
+
+.pf-app-layout {
+  min-height: 100vh;
+  width: 100%;
+  overflow-x: clip;
+}
+
+.pf-app-layout__main {
+  min-height: 100vh;
+  min-width: 0;
+  margin-left: var(--sidebar-width);
+  transition: margin-left 220ms ease;
+}
+
+.pf-app-layout__content {
+  width: 100%;
+  max-width: var(--content-max-width);
+  min-width: 0;
+  margin: 0 auto;
+  padding: 38px 42px 60px;
+}
+
+.pf-app-layout__overlay {
+  display: none;
+}
+
+@media (max-width: 1200px) {
+  .pf-app-layout__content {
+    padding: 32px 28px 48px;
+  }
+}
+
+@media (max-width: 900px) {
+  .pf-app-layout__main {
+    margin-left: 0;
+  }
+
+  .pf-sidebar {
+    z-index: 120;
+    transform: translateX(-100%);
+    transition: transform 220ms ease;
+    will-change: transform;
+  }
+
+  .pf-app-layout:has(.pf-app-layout__overlay) .pf-sidebar {
+    transform: translateX(0);
+  }
+
+  .pf-app-layout__overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 110;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    background: rgba(23, 27, 32, 0.48);
+    border: 0;
+    cursor: pointer;
+    animation: pf-overlay-enter 180ms ease;
+  }
+
+  .pf-app-layout__content {
+    padding: 28px 24px 44px;
+  }
+}
+
+@media (max-width: 600px) {
+  .pf-app-layout__content {
+    padding: 22px 16px 36px;
+  }
+}
+
+@media (max-width: 380px) {
+  .pf-app-layout__content {
+    padding: 18px 12px 32px;
+  }
+}
+
+@keyframes pf-overlay-enter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-app-layout__main,
+  .pf-sidebar,
+  .pf-app-layout__overlay {
+    transition: none;
+    animation: none;
+  }
+}

@@ -1,0 +1,67 @@
+
+.pf-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: fit-content;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pf-badge--medium {
+  padding: 5px 9px;
+  font-size: 11px;
+}
+
+.pf-badge--small {
+  padding: 3px 7px;
+  font-size: 10px;
+}
+
+/* Neutral */
+.pf-badge--neutral {
+  color: var(--color-muted);
+  background: #eeece7;
+  border-color: #e3e0d9;
+}
+
+/* Success */
+.pf-badge--success {
+  color: #426b58;
+  background: #e8f0eb;
+  border-color: #d5e4d9;
+}
+
+/* Warning */
+.pf-badge--warning {
+  color: #946c25;
+  background: #f7f0df;
+  border-color: #ecdfbd;
+}
+
+/* Danger */
+.pf-badge--danger {
+  color: #a44740;
+  background: #f8e9e6;
+  border-color: #efd4cf;
+}
+
+/* Info */
+.pf-badge--info {
+  color: #486d8a;
+  background: #e9f0f5;
+  border-color: #d5e2eb;
+}
+
+/* Dot indicator */
+.pf-badge__dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: currentColor;
+}
