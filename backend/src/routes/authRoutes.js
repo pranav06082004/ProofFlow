@@ -2,12 +2,14 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+
 const User = require("../models/User");
 const authMiddleware = require("../middleware/authMiddleware");
 const authorizeRoles = require("../middleware/roleMiddleware");
 
 const router = express.Router();
 
+// POST /api/auth/login
 router.post("/login", async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -25,12 +27,22 @@ router.post("/login", async (req, res) => {
       });
     }
 
-    // Find user and explicitly include password
+    // Check JWT configuration
+    if (!process.env.JWT_SECRET) {
+      console.error("JWT_SECRET is not configured");
+
+      return res.status(500).json({
+        status: "error",
+        message: "Server configuration error"
+      });
+    }
+
+    // Find user and explicitly retrieve password
     const user = await User.findOne({
       email: email.trim().toLowerCase()
     }).select("+password");
 
-    // Generic error prevents revealing whether email exists
+    // Generic authentication error
     if (!user) {
       return res.status(401).json({
         status: "error",
@@ -38,7 +50,7 @@ router.post("/login", async (req, res) => {
       });
     }
 
-    // Check account status
+    // Check whether account is active
     if (!user.isActive) {
       return res.status(403).json({
         status: "error",
@@ -46,7 +58,7 @@ router.post("/login", async (req, res) => {
       });
     }
 
-    // Compare entered password with stored hash
+    // Compare entered password with stored bcrypt hash
     const isMatch = await bcrypt.compare(password, user.password);
 
     if (!isMatch) {
@@ -54,11 +66,6 @@ router.post("/login", async (req, res) => {
         status: "error",
         message: "Invalid email or password"
       });
-    }
-
-    // Ensure JWT secret is configured
-    if (!process.env.JWT_SECRET) {
-      throw new Error("JWT_SECRET is not configured");
     }
 
     // Generate JWT
@@ -71,6 +78,7 @@ router.post("/login", async (req, res) => {
       }
     );
 
+    // Send safe user information
     return res.status(200).json({
       status: "success",
       message: "Login successful",
@@ -92,6 +100,8 @@ router.post("/login", async (req, res) => {
     });
   }
 });
+
+// GET /api/auth/me
 router.get("/me", authMiddleware, (req, res) => {
   res.status(200).json({
     status: "success",
@@ -99,6 +109,8 @@ router.get("/me", authMiddleware, (req, res) => {
     user: req.user
   });
 });
+
+// GET /api/auth/admin-test
 router.get(
   "/admin-test",
   authMiddleware,

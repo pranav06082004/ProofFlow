@@ -30,6 +30,12 @@ const userSchema = new mongoose.Schema(
       default: "vendor"
     },
 
+    vendor: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Vendor",
+      default: null
+    },
+
     isActive: {
       type: Boolean,
       default: true

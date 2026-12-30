@@ -22,10 +22,14 @@ const VendorSummary = ({ vendors = [] }) => {
         const Icon = item.icon;
 
         return (
-          <Card key={item.label} className={`pf-vendor-summary__item pf-vendor-summary__item--${item.accent}`}>
+          <Card
+            key={item.label}
+            className={`pf-vendor-summary__item pf-vendor-summary__item--${item.accent}`}
+          >
             <div className="pf-vendor-summary__icon">
               <Icon size={18} />
             </div>
+
             <div>
               <p>{item.label}</p>
               <strong>{item.value}</strong>

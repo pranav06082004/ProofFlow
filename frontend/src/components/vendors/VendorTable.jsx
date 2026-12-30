@@ -1,13 +1,18 @@
 
-import { Eye, Building2 } from "lucide-react";
+import { Eye, Pencil, Power } from "lucide-react";
 import Badge from "../ui/Badge";
 import "./VendorTable.css";
 
-const VendorTable = ({ vendors = [], onView }) => {
+const VendorTable = ({
+  vendors = [],
+  onView,
+  onEdit,
+  onToggleStatus,
+  actionLoading
+}) => {
   if (vendors.length === 0) {
     return (
       <div className="pf-vendor-empty">
-        <Building2 size={30} />
         <h3>No vendors found</h3>
         <p>Try changing your search or filters.</p>
       </div>
@@ -59,7 +64,7 @@ const VendorTable = ({ vendors = [], onView }) => {
 
               <td>
                 <span className="pf-vendor-document-count">
-                  {vendor.documents ?? 0} files
+                  {vendor.documents === null ? "—" : `${vendor.documents} files`}
                 </span>
               </td>
 
@@ -81,11 +86,30 @@ const VendorTable = ({ vendors = [], onView }) => {
                 <div className="pf-vendor-actions">
                   <button
                     type="button"
-                    aria-label={`View ${vendor.name || "vendor"}`}
+                    aria-label={`View ${vendor.name}`}
                     title="View vendor"
                     onClick={() => onView?.(vendor)}
                   >
                     <Eye size={16} />
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-label={`Edit ${vendor.name}`}
+                    title="Edit vendor"
+                    onClick={() => onEdit?.(vendor)}
+                  >
+                    <Pencil size={16} />
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-label={`${vendor.status === "Inactive" ? "Reactivate" : "Deactivate"} ${vendor.name}`}
+                    title={vendor.status === "Inactive" ? "Reactivate vendor" : "Deactivate vendor"}
+                    disabled={actionLoading === vendor.id}
+                    onClick={() => onToggleStatus?.(vendor)}
+                  >
+                    <Power size={16} />
                   </button>
                 </div>
               </td>
