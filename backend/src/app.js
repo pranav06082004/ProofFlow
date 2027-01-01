@@ -5,6 +5,7 @@ const cors = require("cors");
 const userRoutes = require("./routes/userRoutes");
 const authRoutes = require("./routes/authRoutes");
 const vendorRoutes = require("./routes/vendorRoutes");
+const documentRoutes = require("./routes/documentRoutes");
 
 const app = express();
 
@@ -16,6 +17,7 @@ app.use(express.json({ limit: "1mb" }));
 app.use("/api/users", userRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/vendors", vendorRoutes);
+app.use("/api/documents", documentRoutes);
 
 // Health Check
 app.get("/api/health", (req, res) => {

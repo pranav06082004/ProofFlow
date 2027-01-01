@@ -1,6 +1,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Plus, Download, Files, UploadCloud } from "lucide-react";
+import { Download, Files, UploadCloud, RefreshCw } from "lucide-react";
+
+import API from "../services/api";
+import { useAuth } from "../context/AuthContext";
 
 import PageHeader from "../components/ui/PageHeader";
 import Button from "../components/ui/Button";
@@ -10,103 +13,160 @@ import Badge from "../components/ui/Badge";
 import DocumentSummary from "../components/documents/DocumentSummary";
 import DocumentFilters from "../components/documents/DocumentFilters";
 import DocumentTable from "../components/documents/DocumentTable";
-import DocumentUpload from "../components/documents/DocumentUpload";
 
 import "./Documents.css";
 
-const demoDocuments = [
-  {
-    id: "DOC-001",
-    name: "Business Registration",
-    type: "PDF Document",
-    vendor: "Apex Technologies",
-    uploaded: "10 Dec 2026",
-    expiry: "04 Jan 2027",
-    status: "Expired"
-  },
-  {
-    id: "DOC-002",
-    name: "Insurance Certificate",
-    type: "PDF Document",
-    vendor: "Northstar Logistics",
-    uploaded: "12 Dec 2026",
-    expiry: "08 Jan 2027",
-    status: "Expiring Soon"
-  },
-  {
-    id: "DOC-003",
-    name: "Tax Compliance Certificate",
-    type: "PDF Document",
-    vendor: "Vertex Solutions",
-    uploaded: "15 Dec 2026",
-    expiry: "15 Jan 2027",
-    status: "Verified"
-  },
-  {
-    id: "DOC-004",
-    name: "Security Compliance",
-    type: "PDF Document",
-    vendor: "BluePeak Systems",
-    uploaded: "17 Dec 2026",
-    expiry: "22 Jan 2027",
-    status: "Verified"
-  },
-  {
-    id: "DOC-005",
-    name: "Quality Certification",
-    type: "PDF Document",
-    vendor: "Crestline Industries",
-    uploaded: "19 Dec 2026",
-    expiry: "02 Feb 2027",
-    status: "Pending"
-  },
-  {
-    id: "DOC-006",
-    name: "Environmental Compliance",
-    type: "PDF Document",
-    vendor: "Summit Enterprises",
-    uploaded: "21 Dec 2026",
-    expiry: "15 Feb 2027",
-    status: "Verified"
-  },
-  {
-    id: "DOC-007",
-    name: "Operating License",
-    type: "PDF Document",
-    vendor: "Apex Technologies",
-    uploaded: "22 Dec 2026",
-    expiry: "01 Dec 2026",
-    status: "Expired"
+const documentTypeLabels = {
+  business_license: "Business License",
+  tax_certificate: "Tax Certificate",
+  insurance: "Insurance Certificate",
+  nda: "Non-Disclosure Agreement",
+  safety_certificate: "Safety Certificate",
+  other: "Other"
+};
+
+const formatDate = (value) => {
+  if (!value) return "—";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "—";
+
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC"
+  }).format(date);
+};
+
+const normalizeDocument = (document) => {
+  const reviewStatus = document.reviewStatus || "pending";
+  const expiryStatus = document.expiryStatus || "valid";
+
+  let status = "Pending";
+
+  if (reviewStatus === "rejected") {
+    status = "Rejected";
+  } else if (expiryStatus === "expired") {
+    status = "Expired";
+  } else if (expiryStatus === "expiringSoon") {
+    status = "Expiring Soon";
+  } else if (reviewStatus === "approved") {
+    status = "Verified";
   }
-];
+
+  return {
+    ...document,
+    id: document._id,
+    name: document.title || "Untitled document",
+    type: documentTypeLabels[document.documentType] || "Other",
+    vendor: document.vendor?.companyName || "Unassigned",
+    uploaded: formatDate(document.createdAt),
+    expiry: formatDate(document.expiryDate),
+    status,
+    reviewStatus,
+    expiryStatus
+  };
+};
+
+// Build the same server-side filters for normal viewing and exporting.
+const buildDocumentParams = ({ search, status, page = 1 }) => {
+  const params = {
+    page,
+    limit: 100,
+    includeArchived: false
+  };
+
+  if (search.trim()) {
+    params.search = search.trim();
+  }
+
+  if (status === "Verified") {
+    params.reviewStatus = "approved";
+  } else if (status === "Pending") {
+    params.reviewStatus = "pending";
+  } else if (status === "Rejected") {
+    params.reviewStatus = "rejected";
+  } else if (status === "Expiring Soon") {
+    params.expiryStatus = "expiringSoon";
+  } else if (status === "Expired") {
+    params.expiryStatus = "expired";
+  }
+
+  return params;
+};
+
+// Protect CSV exports against spreadsheet formula injection.
+const escapeCSV = (value) => {
+  let safeValue = String(value ?? "");
+
+  if (/^[\s]*[=+\-@]/.test(safeValue)) {
+    safeValue = `'${safeValue}`;
+  }
+
+  return `"${safeValue.replace(/"/g, '""')}"`;
+};
 
 const Documents = () => {
-  const [documents, setDocuments] = useState(demoDocuments);
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+
+  const [documents, setDocuments] = useState([]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All");
+
   const [selectedDocument, setSelectedDocument] = useState(null);
-  const [uploadOpen, setUploadOpen] = useState(false);
-  const [uploadMessage, setUploadMessage] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [actionLoading, setActionLoading] = useState(false);
 
   const modalRef = useRef(null);
   const previousFocusRef = useRef(null);
 
-  const isModalOpen = Boolean(selectedDocument || uploadOpen);
+  const isModalOpen = Boolean(selectedDocument);
 
-  const filteredDocuments = useMemo(() => {
-    return documents.filter((document) => {
-      const searchValue = search.toLowerCase();
+  const fetchDocuments = async ({ silent = false } = {}) => {
+    if (silent) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
 
-      const matchesSearch =
-        document.name.toLowerCase().includes(searchValue) ||
-        document.vendor.toLowerCase().includes(searchValue);
+    setError("");
 
-      const matchesStatus =
-        status === "All" || document.status === status;
+    try {
+      const params = buildDocumentParams({
+        search,
+        status
+      });
 
-      return matchesSearch && matchesStatus;
-    });
-  }, [documents, search, status]);
+      const response = await API.get("/documents", { params });
+
+      const records = response.data?.documents || [];
+
+      setDocuments(records.map(normalizeDocument));
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.message ||
+        "Unable to load documents. Please try again."
+      );
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      fetchDocuments();
+    }, search ? 350 : 0);
+
+    return () => window.clearTimeout(timer);
+  }, [search, status]);
 
   useEffect(() => {
     if (!isModalOpen) return;
@@ -117,9 +177,8 @@ const Documents = () => {
     window.document.body.style.overflow = "hidden";
 
     const handleKeyDown = (event) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !actionLoading) {
         setSelectedDocument(null);
-        setUploadOpen(false);
       }
 
       if (event.key === "Tab" && modalRef.current) {
@@ -128,8 +187,7 @@ const Documents = () => {
         );
 
         const firstElement = focusableElements[0];
-        const lastElement =
-          focusableElements[focusableElements.length - 1];
+        const lastElement = focusableElements[focusableElements.length - 1];
 
         if (!firstElement || !lastElement) return;
 
@@ -160,76 +218,203 @@ const Documents = () => {
     return () => {
       window.clearTimeout(focusTimer);
       window.removeEventListener("keydown", handleKeyDown);
-
       window.document.body.style.overflow = previousOverflow;
-
       previousFocusRef.current?.focus?.();
     };
-  }, [isModalOpen]);
+  }, [isModalOpen, actionLoading]);
 
-  const handleUpload = (file) => {
-    const newDocument = {
-      id: `DOC-${String(documents.length + 1).padStart(3, "0")}`,
-      name: file.name.replace(/\.[^/.]+$/, ""),
-      type: file.name.split(".").pop().toUpperCase() + " Document",
-      vendor: "Not assigned",
-      uploaded: new Intl.DateTimeFormat("en-IN").format(new Date()),
-      expiry: "Not set",
-      status: "Pending"
-    };
+  const handleReview = async (reviewStatus) => {
+    if (!selectedDocument || !isAdmin) return;
 
-    setDocuments((previous) => [newDocument, ...previous]);
-    setUploadOpen(false);
+    let rejectionReason = "";
 
-    setUploadMessage(
-      "File selected locally. Server and S3 upload are not connected yet."
-    );
+    if (reviewStatus === "rejected") {
+      rejectionReason = window.prompt(
+        "Enter the reason for rejecting this document:"
+      );
+
+      if (rejectionReason === null) return;
+
+      rejectionReason = rejectionReason.trim();
+
+      if (!rejectionReason) {
+        setNotice("A rejection reason is required.");
+        return;
+      }
+
+      if (rejectionReason.length > 500) {
+        setNotice("The rejection reason cannot exceed 500 characters.");
+        return;
+      }
+    }
+
+    setActionLoading(true);
+    setNotice("");
+
+    try {
+      await API.patch(`/documents/${selectedDocument.id}/review`, {
+        reviewStatus,
+        ...(reviewStatus === "rejected" ? { rejectionReason } : {})
+      });
+
+      setNotice(
+        reviewStatus === "approved"
+          ? "Document approved successfully."
+          : "Document rejected successfully."
+      );
+
+      setSelectedDocument(null);
+      await fetchDocuments({ silent: true });
+    } catch (requestError) {
+      setNotice(
+        requestError.response?.data?.message ||
+        "Unable to update document review status."
+      );
+    } finally {
+      setActionLoading(false);
+    }
   };
 
-  const handleExport = () => {
-    const headers = [
-      "Document ID",
-      "Document",
-      "Vendor",
-      "Uploaded",
-      "Expiry",
-      "Status"
-    ];
+  const handleArchive = async () => {
+    if (!selectedDocument || !isAdmin) return;
 
-    const escapeCSV = (value) =>
-      `"${String(value ?? "").replace(/"/g, '""')}"`;
-
-    const rows = filteredDocuments.map((document) => [
-      document.id,
-      document.name,
-      document.vendor,
-      document.uploaded,
-      document.expiry,
-      document.status
-    ]);
-
-    const csvContent = [
-      headers.map(escapeCSV).join(","),
-      ...rows.map((row) => row.map(escapeCSV).join(","))
-    ].join("\r\n");
-
-    const blob = new Blob(
-      ["\uFEFF" + csvContent],
-      { type: "text/csv;charset=utf-8;" }
+    const confirmed = window.confirm(
+      `Are you sure you want to archive "${selectedDocument.name}"?`
     );
 
-    const url = URL.createObjectURL(blob);
-    const link = window.document.createElement("a");
+    if (!confirmed) return;
 
-    link.href = url;
-    link.download = "proofflow-documents.csv";
+    setActionLoading(true);
+    setNotice("");
 
-    window.document.body.appendChild(link);
-    link.click();
-    link.remove();
+    try {
+      await API.patch(`/documents/${selectedDocument.id}/archive`);
 
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNotice("Document archived successfully.");
+      setSelectedDocument(null);
+
+      await fetchDocuments({ silent: true });
+    } catch (requestError) {
+      setNotice(
+        requestError.response?.data?.message ||
+        "Unable to archive this document."
+      );
+    } finally {
+      setActionLoading(false);
+    }
   };
+
+  // Export every matching page using the authenticated user's permissions.
+  const handleExport = async () => {
+    if (exporting || documents.length === 0) return;
+
+    setExporting(true);
+    setNotice("");
+
+    try {
+      const firstResponse = await API.get("/documents", {
+        params: buildDocumentParams({
+          search,
+          status,
+          page: 1
+        })
+      });
+
+      const firstRecords = firstResponse.data?.documents || [];
+      const totalPages = Math.max(
+        1,
+        Number(firstResponse.data?.totalPages) || 1
+      );
+
+      const allRecords = [...firstRecords];
+
+      for (let page = 2; page <= totalPages; page += 1) {
+        const response = await API.get("/documents", {
+          params: buildDocumentParams({
+            search,
+            status,
+            page
+          })
+        });
+
+        const pageRecords = response.data?.documents || [];
+        allRecords.push(...pageRecords);
+      }
+
+      if (allRecords.length === 0) {
+        setNotice("There are no documents available to export.");
+        return;
+      }
+
+      const headers = [
+        "Document ID",
+        "Document",
+        "Document Type",
+        "Vendor",
+        "Original Filename",
+        "Uploaded Date",
+        "Issue Date",
+        "Expiry Date",
+        "Review Status",
+        "Expiry Status"
+      ];
+
+      const rows = allRecords.map((record) => {
+        const document = normalizeDocument(record);
+
+        return [
+          document.id,
+          document.name,
+          document.type,
+          document.vendor,
+          document.originalFileName,
+          document.uploaded,
+          formatDate(document.issueDate),
+          document.expiry,
+          document.reviewStatus,
+          document.expiryStatus
+        ];
+      });
+
+      const csvContent = [
+        headers.map(escapeCSV).join(","),
+        ...rows.map((row) => row.map(escapeCSV).join(","))
+      ].join("\r\n");
+
+      const blob = new Blob(
+        ["\uFEFF" + csvContent],
+        { type: "text/csv;charset=utf-8;" }
+      );
+
+      const url = URL.createObjectURL(blob);
+      const link = window.document.createElement("a");
+
+      const date = new Date().toISOString().slice(0, 10);
+      const role = isAdmin ? "admin" : "vendor";
+
+      link.href = url;
+      link.download = `proofflow-${role}-documents-${date}.csv`;
+
+      window.document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      setNotice(
+        `Successfully exported ${allRecords.length} document record(s).`
+      );
+    } catch (requestError) {
+      setNotice(
+        requestError.response?.data?.message ||
+        "Unable to export documents. Please try again."
+      );
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const summaryDocuments = useMemo(() => documents, [documents]);
 
   return (
     <div className="pf-documents">
@@ -242,21 +427,21 @@ const Documents = () => {
             <Button
               variant="secondary"
               size="medium"
-              onClick={handleExport}
+              onClick={() => fetchDocuments({ silent: true })}
+              disabled={refreshing}
             >
-              <Download size={16} />
-              Export
+              <RefreshCw size={16} />
+              {refreshing ? "Refreshing..." : "Refresh"}
             </Button>
 
             <Button
+              variant="secondary"
               size="medium"
-              onClick={() => {
-                setUploadMessage("");
-                setUploadOpen(true);
-              }}
+              onClick={handleExport}
+              disabled={documents.length === 0 || exporting}
             >
-              <Plus size={16} />
-              Upload document
+              <Download size={16} />
+              {exporting ? "Exporting..." : "Export CSV"}
             </Button>
           </div>
         }
@@ -264,17 +449,17 @@ const Documents = () => {
 
       <div className="pf-documents__demo-notice">
         <span />
-        DEMONSTRATION DATA · PRIVATE S3 INTEGRATION PENDING
+        LIVE DATABASE RECORDS · PRIVATE S3 FILE STORAGE COMING IN PHASE 7
       </div>
 
-      {uploadMessage && (
+      {notice && (
         <div className="pf-documents__upload-notice" role="status">
           <UploadCloud size={16} />
-          {uploadMessage}
+          {notice}
         </div>
       )}
 
-      <DocumentSummary documents={documents} />
+      <DocumentSummary documents={summaryDocuments} />
 
       <Card className="pf-documents__directory" padding="large">
         <div className="pf-documents__directory-heading">
@@ -283,7 +468,7 @@ const Documents = () => {
               DOCUMENT LIBRARY
             </p>
             <h2>
-              All documents <span>{filteredDocuments.length}</span>
+              All documents <span>{documents.length}</span>
             </h2>
           </div>
 
@@ -300,18 +485,41 @@ const Documents = () => {
           onStatusChange={setStatus}
         />
 
-        <div className="pf-documents__table">
-          <DocumentTable
-            documents={filteredDocuments}
-            onView={setSelectedDocument}
-          />
-        </div>
+        {error && (
+          <div className="pf-documents__upload-notice" role="alert">
+            {error}
+            <Button
+              size="small"
+              variant="secondary"
+              onClick={() => fetchDocuments()}
+            >
+              Retry
+            </Button>
+          </div>
+        )}
+
+        {loading ? (
+          <div className="pf-document-empty" role="status">
+            <Files size={30} />
+            <h3>Loading documents...</h3>
+            <p>Retrieving records from ProofFlow.</p>
+          </div>
+        ) : (
+          <div className="pf-documents__table">
+            <DocumentTable
+              documents={documents}
+              onView={setSelectedDocument}
+            />
+          </div>
+        )}
       </Card>
 
       {selectedDocument && (
         <div
           className="pf-documents__modal-overlay"
-          onClick={() => setSelectedDocument(null)}
+          onClick={() => {
+            if (!actionLoading) setSelectedDocument(null);
+          }}
         >
           <section
             ref={modalRef}
@@ -326,6 +534,7 @@ const Documents = () => {
               className="pf-documents__modal-close"
               onClick={() => setSelectedDocument(null)}
               aria-label="Close document details"
+              disabled={actionLoading}
             >
               ×
             </button>
@@ -348,7 +557,8 @@ const Documents = () => {
                   Verified: "success",
                   "Expiring Soon": "warning",
                   Expired: "danger",
-                  Pending: "info"
+                  Pending: "info",
+                  Rejected: "danger"
                 }[selectedDocument.status] || "neutral"}
                 dot
               >
@@ -366,56 +576,83 @@ const Documents = () => {
                 <dd>{selectedDocument.vendor}</dd>
               </div>
               <div>
+                <dt>Original filename</dt>
+                <dd>{selectedDocument.originalFileName}</dd>
+              </div>
+              <div>
+                <dt>Uploaded by</dt>
+                <dd>{selectedDocument.uploadedBy?.name || "—"}</dd>
+              </div>
+              <div>
                 <dt>Uploaded</dt>
                 <dd>{selectedDocument.uploaded}</dd>
+              </div>
+              <div>
+                <dt>Issue date</dt>
+                <dd>{formatDate(selectedDocument.issueDate)}</dd>
               </div>
               <div>
                 <dt>Expiry date</dt>
                 <dd>{selectedDocument.expiry}</dd>
               </div>
+              <div>
+                <dt>Review status</dt>
+                <dd>{selectedDocument.reviewStatus}</dd>
+              </div>
+              <div>
+                <dt>Expiry status</dt>
+                <dd>{selectedDocument.expiryStatus}</dd>
+              </div>
+              {selectedDocument.rejectionReason && (
+                <div>
+                  <dt>Rejection reason</dt>
+                  <dd>{selectedDocument.rejectionReason}</dd>
+                </div>
+              )}
             </dl>
-          </section>
-        </div>
-      )}
 
-      {uploadOpen && (
-        <div
-          className="pf-documents__modal-overlay"
-          onClick={() => setUploadOpen(false)}
-        >
-          <section
-            ref={modalRef}
-            className="pf-documents__upload-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="pf-document-upload-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              className="pf-documents__modal-close"
-              onClick={() => setUploadOpen(false)}
-              aria-label="Close upload dialog"
-            >
-              ×
-            </button>
+            {isAdmin && (
+              <div
+                className="pf-documents__header-actions"
+                style={{ marginTop: 22 }}
+              >
+                {selectedDocument.reviewStatus !== "approved" && (
+                  <Button
+                    size="small"
+                    onClick={() => handleReview("approved")}
+                    disabled={actionLoading}
+                  >
+                    Approve
+                  </Button>
+                )}
 
-            <p className="pf-documents__section-label">
-              DOCUMENT INTAKE
-            </p>
+                {selectedDocument.reviewStatus !== "rejected" && (
+                  <Button
+                    size="small"
+                    variant="secondary"
+                    onClick={() => handleReview("rejected")}
+                    disabled={actionLoading}
+                  >
+                    Reject
+                  </Button>
+                )}
 
-            <h2 id="pf-document-upload-title">
-              Add a document.
-            </h2>
+                <Button
+                  size="small"
+                  variant="secondary"
+                  onClick={handleArchive}
+                  disabled={actionLoading}
+                >
+                  Archive
+                </Button>
+              </div>
+            )}
 
-            <p className="pf-documents__upload-description">
-              Select a compliance file to add to the demonstration library.
-            </p>
-
-            <DocumentUpload
-              onUpload={handleUpload}
-              onClose={() => setUploadOpen(false)}
-            />
+            {actionLoading && (
+              <p role="status" className="pf-documents__modal-type">
+                Updating document...
+              </p>
+            )}
           </section>
         </div>
       )}

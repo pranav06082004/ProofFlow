@@ -8,17 +8,25 @@ const DocumentFilters = ({
   status,
   onStatusChange
 }) => {
-  const filters = ["All", "Verified", "Expiring Soon", "Expired", "Pending"];
+  const filters = [
+    "All",
+    "Verified",
+    "Pending",
+    "Rejected",
+    "Expiring Soon",
+    "Expired"
+  ];
 
   return (
     <div className="pf-document-filters">
       <div className="pf-document-search">
         <Search size={17} />
+
         <input
           type="search"
-          placeholder="Search documents or vendors..."
+          placeholder="Search documents or filenames..."
           value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
+          onChange={(event) => onSearchChange(event.target.value)}
           aria-label="Search documents"
         />
 

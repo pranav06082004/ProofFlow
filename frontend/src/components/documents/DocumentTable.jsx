@@ -14,11 +14,22 @@ const DocumentTable = ({ documents = [], onView }) => {
     );
   }
 
-  const statusVariants = {
-    Verified: "success",
-    "Expiring Soon": "warning",
-    Expired: "danger",
-    Pending: "info"
+  const reviewVariants = {
+    approved: "success",
+    pending: "info",
+    rejected: "danger"
+  };
+
+  const expiryVariants = {
+    valid: "success",
+    expiringSoon: "warning",
+    expired: "danger"
+  };
+
+  const expiryLabels = {
+    valid: "Valid",
+    expiringSoon: "Expiring Soon",
+    expired: "Expired"
   };
 
   return (
@@ -30,7 +41,8 @@ const DocumentTable = ({ documents = [], onView }) => {
             <th>VENDOR</th>
             <th>UPLOADED</th>
             <th>EXPIRY DATE</th>
-            <th>STATUS</th>
+            <th>REVIEW</th>
+            <th>EXPIRY</th>
             <th>ACTION</th>
           </tr>
         </thead>
@@ -45,7 +57,9 @@ const DocumentTable = ({ documents = [], onView }) => {
                   </div>
 
                   <div>
-                    <strong>{document.name || "Untitled document"}</strong>
+                    <strong>
+                      {document.name || "Untitled document"}
+                    </strong>
                     <span>{document.type || "Unknown type"}</span>
                   </div>
                 </div>
@@ -65,11 +79,21 @@ const DocumentTable = ({ documents = [], onView }) => {
 
               <td>
                 <Badge
-                  variant={statusVariants[document.status] || "neutral"}
+                  variant={reviewVariants[document.reviewStatus] || "neutral"}
                   size="small"
                   dot
                 >
-                  {document.status || "Unknown"}
+                  {document.reviewStatus || "Unknown"}
+                </Badge>
+              </td>
+
+              <td>
+                <Badge
+                  variant={expiryVariants[document.expiryStatus] || "neutral"}
+                  size="small"
+                  dot
+                >
+                  {expiryLabels[document.expiryStatus] || "Unknown"}
                 </Badge>
               </td>
 

@@ -1,10 +1,8 @@
-
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
 const authMiddleware = async (req, res, next) => {
   try {
-    // Get token from Authorization header
     const authHeader = req.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -23,11 +21,10 @@ const authMiddleware = async (req, res, next) => {
       });
     }
 
-    // Verify JWT signature and expiration
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    // Find the user in MongoDB
-    const user = await User.findById(decoded.sub);
+    // Fetch the authenticated user, including vendor association.
+    const user = await User.findById(decoded.sub).select("+vendor");
 
     if (!user) {
       return res.status(401).json({
@@ -43,15 +40,15 @@ const authMiddleware = async (req, res, next) => {
       });
     }
 
-    // Attach authenticated user to request
+    // Attach complete authorization context.
     req.user = {
       id: user._id,
       name: user.name,
       email: user.email,
-      role: user.role
+      role: user.role,
+      vendor: user.vendor || null
     };
 
-    // Continue to the next middleware or route
     next();
 
   } catch (error) {
