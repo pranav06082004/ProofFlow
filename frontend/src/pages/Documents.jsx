@@ -1,6 +1,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Download, Files, UploadCloud, RefreshCw } from "lucide-react";
+import {
+  Download,
+  Files,
+  UploadCloud,
+  RefreshCw,
+  Plus
+} from "lucide-react";
 
 import API from "../services/api";
 import { useAuth } from "../context/AuthContext";
@@ -13,6 +19,7 @@ import Badge from "../components/ui/Badge";
 import DocumentSummary from "../components/documents/DocumentSummary";
 import DocumentFilters from "../components/documents/DocumentFilters";
 import DocumentTable from "../components/documents/DocumentTable";
+import DocumentUpload from "../components/documents/DocumentUpload";
 
 import "./Documents.css";
 
@@ -70,7 +77,6 @@ const normalizeDocument = (document) => {
   };
 };
 
-// Build the same server-side filters for normal viewing and exporting.
 const buildDocumentParams = ({ search, status, page = 1 }) => {
   const params = {
     page,
@@ -97,7 +103,6 @@ const buildDocumentParams = ({ search, status, page = 1 }) => {
   return params;
 };
 
-// Protect CSV exports against spreadsheet formula injection.
 const escapeCSV = (value) => {
   let safeValue = String(value ?? "");
 
@@ -117,9 +122,13 @@ const Documents = () => {
   const [status, setStatus] = useState("All");
 
   const [selectedDocument, setSelectedDocument] = useState(null);
+  const [isUploadOpen, setIsUploadOpen] = useState(false);
+
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
@@ -127,7 +136,7 @@ const Documents = () => {
   const modalRef = useRef(null);
   const previousFocusRef = useRef(null);
 
-  const isModalOpen = Boolean(selectedDocument);
+  const isModalOpen = Boolean(selectedDocument || isUploadOpen);
 
   const fetchDocuments = async ({ silent = false } = {}) => {
     if (silent) {
@@ -177,8 +186,9 @@ const Documents = () => {
     window.document.body.style.overflow = "hidden";
 
     const handleKeyDown = (event) => {
-      if (event.key === "Escape" && !actionLoading) {
+      if (event.key === "Escape" && !actionLoading && !uploading) {
         setSelectedDocument(null);
+        setIsUploadOpen(false);
       }
 
       if (event.key === "Tab" && modalRef.current) {
@@ -221,7 +231,33 @@ const Documents = () => {
       window.document.body.style.overflow = previousOverflow;
       previousFocusRef.current?.focus?.();
     };
-  }, [isModalOpen, actionLoading]);
+  }, [isModalOpen, actionLoading, uploading]);
+
+  // Create a document metadata record.
+  const handleUpload = async (documentData) => {
+    setUploading(true);
+    setNotice("");
+    setError("");
+
+    try {
+      await API.post("/documents", documentData);
+
+      setIsUploadOpen(false);
+
+      setNotice(
+        "Document record created successfully. It is awaiting admin review. The original file has not been stored yet."
+      );
+
+      await fetchDocuments({ silent: true });
+    } catch (requestError) {
+      setNotice(
+        requestError.response?.data?.message ||
+        "Unable to create document record."
+      );
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const handleReview = async (reviewStatus) => {
     if (!selectedDocument || !isAdmin) return;
@@ -304,7 +340,6 @@ const Documents = () => {
     }
   };
 
-  // Export every matching page using the authenticated user's permissions.
   const handleExport = async () => {
     if (exporting || documents.length === 0) return;
 
@@ -337,8 +372,7 @@ const Documents = () => {
           })
         });
 
-        const pageRecords = response.data?.documents || [];
-        allRecords.push(...pageRecords);
+        allRecords.push(...(response.data?.documents || []));
       }
 
       if (allRecords.length === 0) {
@@ -424,6 +458,14 @@ const Documents = () => {
         description="Track vendor certificates, monitor expiry dates and keep compliance records organised."
         actions={
           <div className="pf-documents__header-actions">
+            <Button
+              size="medium"
+              onClick={() => setIsUploadOpen(true)}
+            >
+              <Plus size={16} />
+              Upload Document
+            </Button>
+
             <Button
               variant="secondary"
               size="medium"
@@ -653,6 +695,53 @@ const Documents = () => {
                 Updating document...
               </p>
             )}
+          </section>
+        </div>
+      )}
+
+      {isUploadOpen && (
+        <div
+          className="pf-documents__modal-overlay"
+          onClick={() => {
+            if (!uploading) setIsUploadOpen(false);
+          }}
+        >
+          <section
+            ref={modalRef}
+            className="pf-documents__modal pf-documents__upload-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pf-upload-modal-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="pf-documents__modal-close"
+              onClick={() => setIsUploadOpen(false)}
+              disabled={uploading}
+              aria-label="Close upload form"
+            >
+              ×
+            </button>
+
+            <p className="pf-documents__section-label">
+              DOCUMENT SUBMISSION
+            </p>
+
+            <h2 id="pf-upload-modal-title">
+              Add a document
+            </h2>
+
+            <p className="pf-documents__modal-type">
+              Enter document details and select the original file.
+            </p>
+
+            <DocumentUpload
+              isAdmin={isAdmin}
+              onUpload={handleUpload}
+              onClose={() => setIsUploadOpen(false)}
+              submitting={uploading}
+            />
           </section>
         </div>
       )}

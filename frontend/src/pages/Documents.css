@@ -101,6 +101,8 @@
   overflow: hidden;
 }
 
+/* Document details and upload modal */
+
 .pf-documents__modal-overlay {
   position: fixed;
   inset: 0;
@@ -129,6 +131,8 @@
 
 .pf-documents__upload-modal {
   width: min(100%, 540px);
+  max-height: 90vh;
+  overflow-y: auto;
 }
 
 .pf-documents__modal-close {
@@ -207,9 +211,16 @@
   margin-bottom: 22px;
 }
 
+/* Animations */
+
 @keyframes pf-document-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes pf-document-modal-in {
@@ -217,11 +228,14 @@
     opacity: 0;
     transform: translateY(8px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
   }
 }
+
+/* Responsive layout */
 
 @media (max-width: 700px) {
   .pf-documents {
@@ -250,6 +264,8 @@
     padding: 25px 20px;
   }
 }
+
+/* Accessibility */
 
 @media (prefers-reduced-motion: reduce) {
   .pf-documents__modal-overlay,
